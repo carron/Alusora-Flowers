@@ -15,7 +15,7 @@ Proyecto completo para Cloudflare Workers, Static Assets, D1 y Resend. La única
 | Holiday Photo Corner | $225 |
 | Holiday Balloon Columns | $110 el par |
 
-Ocho diseños incluyen dos fotografías conceptuales de IA en paletas elegantes, con flechas de navegación y una vista sobre fondo blanco con precio. Los precios son iniciales, no reservas ni totales definitivos. Los accesorios y servicios adicionales se cotizan por separado. Las fotos ambientadas de las guirnaldas muestran proporciones aproximadas: mesa de 6 pies para las guirnaldas de 3 y 4 pies, y fondo compacto de 5 pies para la de 6–8 pies.
+Ocho diseños incluyen dos fotografías conceptuales de IA en paletas elegantes, con flechas de navegación y una vista sobre fondo blanco con precio. Little Pop conserva el mismo diseño de seis globos y base floral con listón en ambas fotografías. Las imágenes de producto de Balloon Columns y Holiday Balloon Columns muestran el par completo. Los precios son iniciales, no reservas ni totales definitivos. Los accesorios y servicios adicionales se cotizan por separado. Las fotos ambientadas de las guirnaldas muestran proporciones aproximadas: mesa de 6 pies para las guirnaldas de 3 y 4 pies, y fondo de aproximadamente 7 pies para la de 6–8 pies, decorado únicamente en la esquina superior.
 
 ## Código limpio
 
