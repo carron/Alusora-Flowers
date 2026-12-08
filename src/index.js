@@ -1,18 +1,14 @@
 // ALUSORA + balloon events | Cloudflare Worker + D1 + Resend.
 // No customer request is marked successful unless Resend accepts the email.
 const PACKAGES = Object.freeze({
-  'little-pop': {name:'Little Pop',price:null,type:'Small celebrations'},
-  'balloon-columns': {name:'Balloon Columns',price:null,type:'Small celebrations'},
-  'organic-garland': {name:'Organic Garland',price:null,type:'Garlands & backdrops'},
-  'party-arch': {name:'Celebration Arch',price:null,type:'Arches & entrances'},
-  'statement-backdrop': {name:'The Statement Moment',price:null,type:'Milestone celebrations'},
-  'balloon-bloom': {name:'Balloon & Bloom',price:null,type:'Balloons + flowers'},
-  'corporate-pop': {name:'Corporate Pop',price:null,type:'Business events'},
-  'christmas-posada': {name:'Christmas Posada Arch',price:null,type:'Special dates · Christmas posadas'},
-  'holiday-photo-corner': {name:'Holiday Photo Corner',price:null,type:'Special dates · Christmas photo corner'},
-  'holiday-corporate': {name:'Corporate Holiday Glow',price:null,type:'Special dates · Business holiday events'},
-  'winter-wonderland': {name:'Winter Wonderland',price:null,type:'Special dates · Winter parties'},
-  'holiday-balloon-columns': {name:'Holiday Balloon Columns',price:null,type:'Special dates · Christmas and posadas'}
+  'little-pop': {name:"Little Pop",price:null,type:"Small celebrations"},
+  'balloon-columns': {name:"Balloon Columns",price:11000,type:"Small celebrations",pairPrice:20000},
+  'garland-3ft': {name:"3 FT Garland",price:8000,type:"Garlands & arches"},
+  'garland-4ft': {name:"4 FT Garland",price:10000,type:"Garlands & arches"},
+  'garland-6-8ft': {name:"6–8 FT Garland",price:20000,type:"Garlands & arches"},
+  'balloon-bloom': {name:"Balloon & Bloom",price:22500,type:"Balloons + flowers"},
+  'holiday-photo-corner': {name:"Holiday Photo Corner",price:null,type:"Special dates · Christmas"},
+  'holiday-balloon-columns': {name:"Holiday Balloon Columns",price:11000,type:"Special dates · Christmas",pairPrice:20000}
 });
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -84,18 +80,6 @@ function mailTemplate(id,heading,rows){
   const items=rows.map(([k,v])=>`<tr><th style="text-align:left;padding:9px 18px 9px 0;vertical-align:top;color:#6b6264">${safeHtml(k)}</th><td style="padding:9px 0">${safeHtml(v)}</td></tr>`).join('');
   return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#29212a;max-width:680px;margin:auto;padding:30px"><h1 style="color:#802f51">${safeHtml(heading)}</h1><p>New request #${safeHtml(id)}</p><table style="border-collapse:collapse;width:100%">${items}</table><p style="font-size:12px;color:#777">Submitted through alusoraflowers.com. Reply to this email to contact the customer.</p></body></html>`;
 }
-function stockUpdate(items,restore=false){
-  // One atomic SQL UPDATE for ALL requested variants; avoids partial stock deductions.
-  const step=items.map(()=> 'WHEN ? THEN ?').join(' ');
-  const ids=items.map(()=>'?').join(',');
-  const values=items.flatMap(x=>[x.id,x.quantity]);
-  if (restore) return {sql:`UPDATE inventory SET stock=stock + CASE id ${step} ELSE 0 END,updated_at=CURRENT_TIMESTAMP WHERE id IN (${ids})`,params:[...values,...items.map(x=>x.id)]};
-  const cond=items.map(()=>'(id=? AND stock>=?)').join(' OR ');
-  return {
-    sql:`UPDATE inventory SET stock=stock - CASE id ${step} ELSE 0 END,updated_at=CURRENT_TIMESTAMP WHERE id IN (${ids}) AND (SELECT count(*) FROM inventory WHERE active=1 AND (${cond}))=?`,
-    params:[...values,...items.map(x=>x.id),...values,items.length]
-  };
-}
 async function handleEvent(request,env){
   requireOrigin(request);
   await limit(request,env,'event',7,3600);
@@ -103,7 +87,7 @@ async function handleEvent(request,env){
   if(text(body.website,100)) return json({ok:true}); // honeypot, intentionally not submitted
   await verifyTurnstile(body,request,env);
   const info=contact(body), packageId=text(body.packageId,80), pkg=PACKAGES[packageId];
-  if(!pkg) return err('Please select a balloon design.');
+  if(!Object.hasOwn(PACKAGES,packageId)) return err('Please select a balloon design.');
   const venue=text(body.venue,160),venueType=text(body.venueType,60),budget=text(body.budget,60);
   const guests=body.guests===''||body.guests==null?null:Number(body.guests);
   if(guests!=null && (!Number.isInteger(guests)||guests<1||guests>5000)) return err('Please enter a valid guest count.');
@@ -115,7 +99,7 @@ async function handleEvent(request,env){
   try{
     await sendEmail(env,`New event enquiry — ${pkg.name} — ${info.eventDate}`,
       mailTemplate(id,'New balloon styling enquiry',[
-        ['Package',pkg.name],['Pricing','Custom quote will be prepared after consultation'],['Service type',pkg.type],
+        ['Package',pkg.name],['Pricing',pkg.price === null ? 'Custom quote will be prepared after consultation' : `Starting at CAD $${(pkg.price/100).toFixed(2)}${pkg.pairPrice ? ` each or CAD $${(pkg.pairPrice/100).toFixed(2)} per pair` : ''}. Final quote after consultation.`],['Service type',pkg.type],
         ['Name',info.name],['Email',info.email],['Phone',info.phone||'—'],['Event date',info.eventDate],['Guests',guests??'—'],
         ['Colour preferences',info.palette||'—'],['Venue/area',venue||'—'],['Space type',venueType||'—'],['Estimated décor budget',budget||'—'],['Notes',info.notes||'—']]),info.email);
     // The email API has already accepted this request. A status-update error must not
@@ -129,64 +113,6 @@ async function handleEvent(request,env){
     throw e;
   }
 }
-async function handleBouquet(request,env){
-  requireOrigin(request);
-  await limit(request,env,'bouquet',7,3600);
-  const body=await readBody(request);
-  if(text(body.website,100)) return json({ok:true});
-  await verifyTurnstile(body,request,env);
-  const info=contact(body);
-  const finish=body.finish==='vase'?'vase':'wrapped';
-  if(!Array.isArray(body.items)||body.items.length<1||body.items.length>24) return err('Please choose your flowers.');
-  const amounts=new Map();
-  for(const item of body.items){
-    const id=Number(item.id),quantity=Number(item.quantity);
-    if(!Number.isInteger(id)||id<1||!Number.isInteger(quantity)||quantity<1||quantity>24) return err('Invalid flower selection.');
-    amounts.set(id,(amounts.get(id)||0)+quantity);
-  }
-  const items=[...amounts].map(([id,quantity])=>({id,quantity}));
-  const count=items.reduce((n,x)=>n+x.quantity,0);
-  if(count<3||count>24) return err('Please select 3 to 24 stems per bouquet.');
-  if(!env.RESEND_API_KEY) return err('Email delivery is not configured yet.',503);
-  const ids=items.map(()=>'?').join(',');
-  const {results:variants}=await env.DB.prepare(`SELECT id,flower,color,unit_price_cents,stock,active FROM inventory WHERE id IN (${ids})`).bind(...items.map(x=>x.id)).all();
-  if(variants.length!==items.length) return err('A selected flower is no longer available. Please refresh your selection.',409);
-  const catalog=new Map(variants.map(x=>[x.id,x]));
-  for(const item of items){
-    const flower=catalog.get(item.id);
-    if(!flower.active || flower.stock<item.quantity) return err(`${flower.flower} (${flower.color}) has limited stock. Please update your bouquet.`,409);
-  }
-  const subtotal=items.reduce((n,x)=>n+x.quantity*catalog.get(x.id).unit_price_cents,0)+(finish==='vase'?1000:0);
-  const reservation=stockUpdate(items);
-  const reserved=await env.DB.prepare(reservation.sql).bind(...reservation.params).run();
-  if(Number(reserved.meta?.changes||0)!==items.length) return err('Some flowers sold out just now. Refresh availability and try again.',409);
-  const id=crypto.randomUUID(); let saved=false;
-  try{
-    await env.DB.prepare(`INSERT INTO requests(id,type,name,email,phone,event_date,palette,finish,notes,subtotal_cents,status) VALUES(?,'bouquet',?,?,?,?,?,?,?,?,'pending_email')`)
-      .bind(id,info.name,info.email,info.phone,info.eventDate,info.palette,finish,info.notes,subtotal).run();
-    saved=true;
-    const prepared=items.map(x=>({...x,...catalog.get(x.id)}));
-    const stmts=prepared.map(x=>env.DB.prepare('INSERT INTO request_items(request_id,inventory_id,flower,color,quantity,unit_price_cents) VALUES(?,?,?,?,?,?)')
-      .bind(id,x.id,x.flower,x.color,x.quantity,x.unit_price_cents));
-    await env.DB.batch(stmts);
-    const lines=prepared.map(x=>`${x.quantity} × ${x.flower} (${x.color}) — $${(x.quantity*x.unit_price_cents/100).toFixed(2)}`).join('\n');
-    await sendEmail(env,`New custom bouquet request — ${info.eventDate}`,
-      mailTemplate(id,'New picked-by-you bouquet',[
-        ['Customer',info.name],['Email',info.email],['Phone',info.phone||'—'],['Requested date',info.eventDate],
-        ['Selections',lines],['Colour mood',info.palette||'Florist’s choice'],['Finish',finish==='vase'?'Vase (+$10)':'Hand-wrapped'],
-        ['Estimated subtotal',`CAD $${(subtotal/100).toFixed(2)} before applicable tax`],['Notes',info.notes||'—']]),info.email);
-    // Email was accepted: stock must stay reserved even if status tracking fails.
-    try { await env.DB.prepare("UPDATE requests SET status='new' WHERE id=?").bind(id).run(); }
-    catch(e){ console.error('Email accepted but bouquet status update failed:',e); }
-    return json({ok:true,reference:id});
-  }catch(e){
-    const restore=stockUpdate(items,true);
-    try{await env.DB.prepare(restore.sql).bind(...restore.params).run();}catch(e2){console.error('Inventory restoration failed after email error',e2);}
-    if(saved) await env.DB.prepare("UPDATE requests SET status='email_failed' WHERE id=?").bind(id).run();
-    throw e;
-  }
-}
-
 function b64(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function unb64(s){const x=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(x+'='.repeat((4-x.length%4)%4)),c=>c.charCodeAt(0));}
 async function hmacKey(secret){return crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'HMAC',false,['sign','verify']);}
@@ -271,12 +197,7 @@ export default {
     try{
       if(!env.DB) return err('Database is not configured.',503);
       if(path==='/api/config' && request.method==='GET') return json({turnstileSiteKey:env.TURNSTILE_SITE_KEY||''});
-      if(path==='/api/inventory' && request.method==='GET'){
-        const {results}=await env.DB.prepare('SELECT id,flower,color,unit_price_cents,stock FROM inventory WHERE active=1 ORDER BY flower,color').all();
-        return json({items:results});
-      }
       if(path==='/api/request-event' && request.method==='POST') return await handleEvent(request,env);
-      if(path==='/api/request-bouquet' && request.method==='POST') return await handleBouquet(request,env);
       if(path.startsWith('/api/admin/')) return await adminRoute(request,env,url);
       return err('Not found.',404);
     }catch(e){
@@ -285,4 +206,4 @@ export default {
     }
   }
 };
-export { PACKAGES, stockUpdate, dateOK, validDate, safeHtml };
+export { PACKAGES, dateOK, validDate, safeHtml };

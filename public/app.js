@@ -45,6 +45,25 @@
     if (seasonalIntro) seasonalIntro.hidden = selected !== 'all' && selected !== 'seasonal';
   }));
 
+  document.querySelectorAll('.product-carousel').forEach(carousel => {
+    const slides = [...carousel.querySelectorAll('.carousel-slide')];
+    const counter = carousel.querySelector('.carousel-count');
+    let current = 0;
+    function move(direction) {
+      current = (current + direction + slides.length) % slides.length;
+      slides.forEach((slide, index) => { slide.hidden = index !== current; });
+      counter.textContent = `${current + 1} / ${slides.length}`;
+    }
+    carousel.querySelector('.carousel-prev').addEventListener('click', () => move(-1));
+    carousel.querySelector('.carousel-next').addEventListener('click', () => move(1));
+    carousel.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        move(event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+  });
+
   document.querySelectorAll('.request-package').forEach(button => button.addEventListener('click', () => {
     el('event-package').value = button.dataset.package;
     el('request').scrollIntoView({ behavior: 'smooth', block: 'start' });

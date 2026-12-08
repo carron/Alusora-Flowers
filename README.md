@@ -1,48 +1,42 @@
-# ALUSORA — actualización del catálogo de globos (8 diciembre 2026)
+# ALUSORA — Balloon Décor & Event Styling
 
-## Alcance y limitación
+Proyecto completo para Cloudflare Workers, Static Assets, D1 y Resend. La única versión pública activa está en `public/`; el Worker activo es `src/index.js`.
 
-El código de la versión actualmente desplegada no estuvo accesible desde el entorno de trabajo. El repositorio público consultado muestra un README del prototipo de florería con Python/SQLite; la versión de globos guardada anteriormente tampoco se pudo extraer. Este ZIP es una **capa de actualización de frontend independiente**, no una copia ni un commit del repositorio. No cambia `wrangler.jsonc`, D1, Resend, rutas, secretos ni el Worker. No elimina registros del backend ni modifica filtros, formularios o precios del API. La integración real necesita revisión contra el código vigente.
+## Catálogo
 
-## Vista previa
-
-Extrae el ZIP. Abre `preview.html` (Chrome, Edge o Firefox). Verás únicamente los seis paquetes afectados. Las seis tarjetas usan fotos nuevas de IA en tonos elegantes, tanto en la vista ambientada como en la vista de producto. Para conservar excepcionalmente las fotos anteriores, usa keepOriginalEventImages: true en ALUSORA_CATALOG_CONFIG. El resto del sitio no está incluido. Usa las flechas o puntos para cambiar entre la foto ambientada y la foto del producto con precio. No hay rotación automática.
-
-## Cambios
-
-El script reconoce los títulos exactos (sin distinguir mayúsculas y minúsculas) en encabezados H2–H5. Remueve del DOM Organic Garland, Celebration Arch, The Statement Moment, Corporate Pop, Christmas Posada Arch, Corporate Holiday Glow y Winter Wonderland, cuando encuentra una tarjeta individual reconocible. Conserva y actualiza Balloon & Bloom, Balloon Columns y Holiday Balloon Columns. Inserta las tres guirnaldas nuevas en la cuadrícula de Organic Garland o Balloon & Bloom. No cambia otros paquetes.
-
-| Paquete | Precio inicial (CAD) |
+| Diseño | Precio inicial (CAD) |
 |---|---:|
-| Balloon & Bloom (Half Arch) | $225 |
-| Balloon Columns | $110 cada una; $200 el par |
-| Holiday Balloon Columns | $110 cada una; $200 el par |
+| Little Pop | Cotización personalizada |
+| Balloon Columns | $110 cada una / $200 el par |
 | 3 FT Garland | $80 |
 | 4 FT Garland | $100 |
 | 6–8 FT Garland | $200 |
+| Balloon & Bloom (Half Arch) | $225 |
+| Holiday Photo Corner | Cotización personalizada |
+| Holiday Balloon Columns | $110 cada una / $200 el par |
 
-Precios transcritos de las tres referencias. Se asumió CAD por operar en Canadá. El precio por columna se aplica también a la versión de Navidad. No se afirma que se incluyan montaje, envío, impuestos, mobiliario, backdrop, flores o accesorios adicionales. Confirmar alcances comerciales antes de publicar. Paletas: champán, marfil, rosa empolvado, salvia y dorado; en Navidad, verde bosque y burdeos. Todas las imágenes de producto tienen fondo blanco y una versión con precio legible; todas las fotos son ilustrativas de IA, no trabajos reales realizados por ALUSORA. 
+Seis diseños incluyen dos fotografías conceptuales de IA en paletas elegantes, con flechas de navegación y una vista sobre fondo blanco con precio. Los precios son iniciales, no reservas ni totales definitivos. Los accesorios y servicios adicionales se cotizan por separado. Los dos diseños que no se solicitaron modificar conservan su imagen y cotización personalizada.
 
-## Instalar de forma segura
+## Código limpio
 
-1. Trabaja en una rama nueva de **la copia que actualmente publica Cloudflare**, no necesariamente el repositorio antiguo. Identifica el directorio de archivos estáticos de `wrangler.jsonc` (`assets.directory` o el directorio usado por tu configuración).
-2. Extrae este ZIP en una carpeta aparte. Ejecuta, desde esa carpeta, `python apply_update.py "RUTA/AL/INDEX.html"` (en Windows también `py apply_update.py "RUTA\\AL\\INDEX.html"`). Usa la ruta al HTML real. El script hace una copia de respaldo `.before-alusora`, copia el directorio `alusora-catalog` junto a index.html e inserta dos referencias, sin reemplazar el documento entero. También puedes copiar ese directorio y agregar manualmente `<link rel="stylesheet" href="./alusora-catalog/catalog.css">` en head y `<script src="./alusora-catalog/catalog.js" defer></script>` antes de cerrar body.
-3. Si la estructura HTML usa otros selectores, configura **antes** del script `window.ALUSORA_CATALOG_CONFIG = {cardSelector: '.SELECTOR_REAL_DE_TARJETA', gridSelector: '.SELECTOR_REAL_DE_CUADRICULA', quoteHref: '#ID_REAL_DEL_FORMULARIO'}`; los valores son ejemplos, no selectores verificados. Puedes marcar los contenedores de catálogo con `data-alusora-catalog-grid` y las tarjetas con `data-alusora-card`. Usa solamente la cuadrícula de All Designs para `gridSelector`, no las de otras categorías. El overlay trata de encontrar automáticamente el formulario de cotización; si no encuentra uno, las nuevas tarjetas usan el correo de ALUSORA. Los enlaces de cotización existentes se conservan.
-4. Prueba el proyecto local. Revisa el filtro All Designs y las categorías, precio en cada tarjeta, las dos fotos sin recortes, controles de teclado y móvil, y que la cotización llegue correctamente a la API. Si el contenedor de la imagen tiene altura fija, ajusta su CSS para alojar el carrusel completo. Si la web se genera desde una lista JS/JSON o `/api/catalog`, edita además la fuente original de datos y sus categorías (esta capa no altera esas fuentes). Verifica los precios y servicios de la API antes de publicar.
-5. No despliegues si hay discrepancias. En el proyecto vigente ejecuta las pruebas de tu configuración (por ejemplo, `npm test` si existe) y despliega con el procedimiento habitual de Cloudflare Workers (`npm run deploy` si está configurado). No sustituyas `wrangler.jsonc` ni migres D1 por estos cambios. No subas el respaldo HTML al directorio público.
+- Los siete diseños retirados ya no existen en el HTML, las opciones del formulario ni el mapa de paquetes del Worker.
+- Se eliminaron el frontend duplicado `web/`, el Worker no utilizado `src/worker.js`, el antiguo catálogo floral `src/catalog.js`, el instalador y overlay `alusora-catalog/`, los scripts generadores de imágenes, la demostración independiente, imágenes huérfanas, reglas CSS del configurador floral y el workflow de publicación Python a PyPI.
+- Se retiraron los endpoints públicos `/api/request-bouquet` y `/api/inventory` y la lógica de reserva de tallos del configurador eliminado. Las rutas de administración y la consulta de solicitudes históricas siguen disponibles. El inventario de flores sigue siendo una función activa del panel privado; no se eliminó sin autorización.
+- `wrangler.jsonc`, `package.json`, `package-lock.json`, `migrations/0001_initial.sql`, los controles de administración y la configuración de seguridad se conservan. No se borran datos de D1 ni se requiere una migración nueva. Los precios iniciales se guardan en centavos en `subtotal_cents`; para columnas corresponde al precio de una unidad, y el correo informa también el precio por par.
 
-## Archivos
+## Ejecutar y desplegar
 
-- `preview.html`: demostración funcional independiente de las seis tarjetas.
-- `apply_update.py`: instalador opcional de la capa frontend, sin dependencias externas.
-- `alusora-catalog/catalog.js`: actualización por títulos, precios, carruseles y tres tarjetas nuevas.
-- `alusora-catalog/catalog.css`: estilos de controles y tarjetas, sin librerías externas.
-- `alusora-catalog/images/`: 18 WebP (producto, producto con precio y ejemplo ambientado por paquete).
+1. Haz una copia de seguridad del repositorio actual. Extrae este ZIP en una carpeta nueva.
+2. Sustituye los archivos **versionados** de la copia de trabajo por el contenido del proyecto limpio. No te limites a copiar encima: elimina también los archivos antiguos que no están en este ZIP. Conserva `.git`, los secretos locales, `.dev.vars` y cualquier configuración de producción externa al ZIP. Revisa `git status` y `git diff --stat` antes de confirmar cambios.
+3. Usa Node.js 22 o una versión compatible con Wrangler:
+   ```sh
+   npm ci
+   npm test
+   npm run dev
+   ```
+4. Comprueba que el formulario, filtros y precios se ven correctamente. El Worker necesita el binding DB y el secreto RESEND_API_KEY en su entorno; para el panel privado, ADMIN_PASSWORD y SESSION_SECRET. Mantén los valores ya configurados en Cloudflare. No crees otra base de datos ni apliques migraciones remotas por esta limpieza.
+5. Después de revisar los cambios, usa tu flujo habitual de despliegue desde GitHub o `npm run deploy`. Confirma que una solicitud de prueba llega al correo y aparece en el panel de administración.
 
-## Reversión
+## Validación
 
-Elimina las dos referencias HTML y la carpeta `alusora-catalog`, o restaura el respaldo `.before-alusora`. Verifica en una rama de prueba. Si necesitas que se actualice el catálogo de origen y se validen los filtros y la API, hace falta el ZIP de la versión que contiene el código del sitio actual.
-
-## Validación realizada
-
-Se comprobó la sintaxis JavaScript y la vista previa de los seis carruseles. No se validó contra el sitio real ni su API.
+Las nueve pruebas de Node pasaron, incluido un envío simulado a Resend. Se verificó en Chromium la lógica de los seis carruseles, los cinco filtros, las imágenes, el ancho de pantalla y la selección de cotización en vistas de 1440 y 390 píxeles, mediante HTML/JS local con API simulada. No se realizó despliegue ni una prueba contra D1/Resend de producción.
