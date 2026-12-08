@@ -24,19 +24,31 @@ Ocho diseños incluyen dos fotografías conceptuales de IA en paletas elegantes,
 - Se retiraron los endpoints públicos `/api/request-bouquet` y `/api/inventory` y la lógica de reserva de tallos del configurador eliminado. Las rutas de administración y la consulta de solicitudes históricas siguen disponibles. El inventario de flores sigue siendo una función activa del panel privado; no se eliminó sin autorización.
 - `wrangler.jsonc`, `package.json`, `package-lock.json`, `migrations/0001_initial.sql`, los controles de administración y la configuración de seguridad se conservan. No se borran datos de D1 ni se requiere una migración nueva. Los precios iniciales se guardan en centavos en `subtotal_cents`; para columnas corresponde al precio de un par, y el correo identifica esa unidad.
 
-## Ejecutar y desplegar
+## Publicación corregida: 2026-12-08-r3
 
-1. Haz una copia de seguridad del repositorio actual. Extrae el ZIP de actualización conservando sus rutas.
-2. Copia únicamente los archivos modificados o nuevos del ZIP sobre la versión limpia del repositorio, con el `public/style.css` actualizado para mostrar imágenes completas. No elimines los demás archivos del proyecto. Conserva `.git`, los secretos locales y `.dev.vars`. Revisa `git status` y `git diff --stat` antes de confirmar cambios.
-3. Usa Node.js 22 o una versión compatible con Wrangler:
+El archivo `public/index.html` visible en GitHub durante la revisión seguía mostrando el catálogo de 12 diseños. Este proyecto incluye la versión integrada de ocho diseños y evita depender de los ZIP parciales anteriores. `wrangler.jsonc` publica `./public` y ejecuta `./src/index.js`; `web/` y `alusora-catalog/` no son carpetas de publicación activas.
+
+1. Abre o clona tu repositorio `carron/Alusora-Flowers` en la rama de producción (normalmente `main`). Guarda una copia o crea una rama de respaldo.
+2. Extrae este ZIP **en la raíz del repositorio**, de forma que `public/`, `src/`, `tests/`, `scripts/`, `package.json` y `wrangler.jsonc` estén al mismo nivel. No crees otra carpeta de proyecto dentro del repositorio. Sustituye los archivos correspondientes. Conserva `.git`, `.dev.vars`, cualquier archivo de entorno privado y los secretos del Worker. El archivo `ARCHIVOS_ELIMINADOS.txt` identifica el código/las imágenes antiguos que ya no son necesarios; revisa antes de retirar archivos de Git. No borres workflows nuevos que hayas configurado específicamente para publicar en Cloudflare.
+3. Ejecuta desde esa raíz, con Node.js 22:
    ```sh
    npm ci
    npm test
    npm run dev
    ```
-4. Comprueba que el formulario, filtros y precios se ven correctamente. El Worker necesita el binding DB y el secreto RESEND_API_KEY en su entorno; para el panel privado, ADMIN_PASSWORD y SESSION_SECRET. Mantén los valores ya configurados en Cloudflare. No crees otra base de datos ni apliques migraciones remotas por esta limpieza.
-5. Después de revisar los cambios, usa tu flujo habitual de despliegue desde GitHub o `npm run deploy`. Confirma que una solicitud de prueba llega al correo y aparece en el panel de administración.
+   Comprueba el catálogo en la URL local que imprime Wrangler. Detén el servidor con Ctrl+C.
+4. Revisa `git status`, añade los cambios, crea un commit y súbelo a la rama de producción. Si usas Workers Builds, en el Worker `alusora-flowers` verifica que el repositorio conectado sea `carron/Alusora-Flowers`, la rama de producción sea `main` (o la que realmente utilices), el directorio raíz sea `/` y el deploy command sea `npx wrangler deploy`. Comprueba que el último despliegue corresponde al commit recién subido y está activo. Si no usas despliegues automáticos, publica desde esa misma raíz con `npm run deploy` (requiere sesión de Cloudflare y permiso de despliegue).
+5. En la zona de `alusoraflowers.com`, si tienes reglas personalizadas de caché, evita que almacenen la página HTML principal y `/api/*`. Si la web sigue mostrando contenido antiguo tras un despliegue correcto, purga la caché del sitio en Cloudflare y recarga con Ctrl+F5. Las imágenes del catálogo usan rutas nuevas y el HTML, JS y CSS tienen reglas de revalidación. No se han alterado los bindings ni las migraciones.
+6. Confirma que ambos archivos de diagnóstico son accesibles desde tu dominio:
+   - `https://alusoraflowers.com/release.json` — versión del frontend y huellas de las 16 imágenes.
+   - `https://alusoraflowers.com/api/version` — versión del Worker; debe indicar `2026-12-08-r3` y `packageCount: 8`.
+   Desde la raíz puedes hacer la comprobación integral de HTML, imágenes, CSS, JS y API con:
+   ```sh
+   node scripts/verify-deployment.mjs https://alusoraflowers.com
+   ```
+   Si falla el HTML y el API, revisa el despliegue y la asociación del dominio con el Worker. Si el API es nuevo pero el HTML es antiguo, revisa la caché y la carpeta de assets. Si solo fallan imágenes, revisa la subida de `public/assets/catalog-2026-12-08-r3/`; si Cloudflare aplica transformaciones automáticas de imágenes, una diferencia de hash puede ser una transformación y no necesariamente un archivo incorrecto.
+7. Envía una solicitud de prueba real una vez publicado. Verifica correo y panel administrativo. Mantén los secretos `RESEND_API_KEY`, `ADMIN_PASSWORD`, `SESSION_SECRET` y la configuración de seguridad existentes. No necesitas crear otra base de datos ni ejecutar migraciones remotas nuevas.
 
 ## Validación
 
-Las 13 pruebas de Node pasaron, incluidas las cotizaciones con envío simulado a Resend. Se verificó en Chromium la lógica de los ocho carruseles, los cinco filtros, las imágenes, el ancho de pantalla y la selección de cotización en vistas de 1440 y 390 píxeles, mediante HTML/JS local con API simulada. No se realizó despliegue ni una prueba contra D1/Resend de producción.
+Las 15 pruebas de Node pasan, incluidas las cotizaciones con D1/Resend simulados y las comprobaciones de versión. También se verificaron las 22 comprobaciones HTTP del script de diagnóstico con un servidor local de prueba. La publicación en la cuenta de Cloudflare y el dominio real no se han verificado: no se dispone de acceso a la cuenta ni al dominio desde el entorno de trabajo.

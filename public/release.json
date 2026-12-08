@@ -1,0 +1,22 @@
+{
+  "release": "2026-12-08-r3",
+  "packageCount": 8,
+  "assets": {
+    "/assets/catalog-2026-12-08-r3/balloon-columns-event.webp": "cc4e317dd8e3de41cfe9ce33dc4fb65e6f61e5424f3978e2cd5c46bb3b248be4",
+    "/assets/catalog-2026-12-08-r3/balloon-columns-price.webp": "988c31d8d953170e0bc57b028b1bf065bcd34e16126fc5b4d47f8c9ccde3e69e",
+    "/assets/catalog-2026-12-08-r3/christmas-photo-corner.webp": "81a8352da62e130b5c049c39f0ab87e4ceabc55e1b9c979b991a6e8f4dcdd985",
+    "/assets/catalog-2026-12-08-r3/garland-3ft-event.webp": "996cfde40c7fb07202e21510167394377d4a76cbea780099c80a350673fb09b6",
+    "/assets/catalog-2026-12-08-r3/garland-3ft-price.webp": "0926f6c598edb7903677738e1c667a2b3eff7958f48957cdbe2af2f6916a8c07",
+    "/assets/catalog-2026-12-08-r3/garland-4ft-event.webp": "0b280d54a943db2a0305efd1489a039e301ee784b7ca5a46085a41f58ac28b4c",
+    "/assets/catalog-2026-12-08-r3/garland-4ft-price.webp": "d8e76c6f5366e3e15abf33f909966bfba2c577b354d8cc9de2d17a3f4efcc022",
+    "/assets/catalog-2026-12-08-r3/garland-6-8ft-event.webp": "cd8c130347ca7b8ef0292be858f81bb4ea7cff11d3d2aa7cddcf8497d777f49f",
+    "/assets/catalog-2026-12-08-r3/garland-6-8ft-price.webp": "815e16e5a8913997e53f700fdf0cf53650875c5b0109d1092a8959a84440f9cc",
+    "/assets/catalog-2026-12-08-r3/half-arch-event.webp": "2809c7d1e98188c94c26a406c38f87e560477789b54a1c9270d58fcd12bc8736",
+    "/assets/catalog-2026-12-08-r3/half-arch-price.webp": "00f053101927563c46db393fa70e5dde8d8a8db2f528a73cbd5183535a7a7438",
+    "/assets/catalog-2026-12-08-r3/holiday-balloon-columns-event.webp": "cda0c4ba5efb8e031bd71d4239c17b9867654bc2a2adbb559ed343777b5bcf09",
+    "/assets/catalog-2026-12-08-r3/holiday-balloon-columns-price.webp": "6b014f9fa75e78670acdd842770c0f3c5b06ca87f060096673b7c6fe5c2b7819",
+    "/assets/catalog-2026-12-08-r3/holiday-photo-corner-price.webp": "dc9d03d4412dfd32cf530d5567849c7237bcc28e98e7b428a79f6e56579d7036",
+    "/assets/catalog-2026-12-08-r3/little-pop-concept.webp": "ebbb376cd1699145a1b49e56b16587af3edf67c0de787fb9cb8f1e8f554a077e",
+    "/assets/catalog-2026-12-08-r3/little-pop-price.webp": "1e1762f525af24b07e792edd18db57c026060181070bc874bb8f48c0017fa5b1"
+  }
+}

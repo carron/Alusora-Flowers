@@ -1,5 +1,6 @@
 // ALUSORA + balloon events | Cloudflare Worker + D1 + Resend.
 // No customer request is marked successful unless Resend accepts the email.
+const RELEASE = "2026-12-08-r3";
 const PACKAGES = Object.freeze({
   'little-pop': {name:"Little Pop",price:5900,type:"Small celebrations"},
   'balloon-columns': {name:"Balloon Columns",price:11000,type:"Small celebrations",priceUnit:"per pair"},
@@ -194,6 +195,7 @@ export default {
   async fetch(request,env){
     const url=new URL(request.url),path=url.pathname;
     if(!path.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if(path==='/api/version' && request.method==='GET') return json({release:RELEASE,packageCount:Object.keys(PACKAGES).length});
     try{
       if(!env.DB) return err('Database is not configured.',503);
       if(path==='/api/config' && request.method==='GET') return json({turnstileSiteKey:env.TURNSTILE_SITE_KEY||''});
