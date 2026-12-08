@@ -1,14 +1,14 @@
 // ALUSORA + balloon events | Cloudflare Worker + D1 + Resend.
 // No customer request is marked successful unless Resend accepts the email.
 const PACKAGES = Object.freeze({
-  'little-pop': {name:"Little Pop",price:null,type:"Small celebrations"},
-  'balloon-columns': {name:"Balloon Columns",price:11000,type:"Small celebrations",pairPrice:20000},
+  'little-pop': {name:"Little Pop",price:5900,type:"Small celebrations"},
+  'balloon-columns': {name:"Balloon Columns",price:11000,type:"Small celebrations",priceUnit:"per pair"},
   'garland-3ft': {name:"3 FT Garland",price:8000,type:"Garlands & arches"},
   'garland-4ft': {name:"4 FT Garland",price:10000,type:"Garlands & arches"},
   'garland-6-8ft': {name:"6–8 FT Garland",price:20000,type:"Garlands & arches"},
   'balloon-bloom': {name:"Balloon & Bloom",price:22500,type:"Balloons + flowers"},
-  'holiday-photo-corner': {name:"Holiday Photo Corner",price:null,type:"Special dates · Christmas"},
-  'holiday-balloon-columns': {name:"Holiday Balloon Columns",price:11000,type:"Special dates · Christmas",pairPrice:20000}
+  'holiday-photo-corner': {name:"Holiday Photo Corner",price:22500,type:"Special dates · Christmas"},
+  'holiday-balloon-columns': {name:"Holiday Balloon Columns",price:11000,type:"Special dates · Christmas",priceUnit:"per pair"}
 });
 
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -99,7 +99,7 @@ async function handleEvent(request,env){
   try{
     await sendEmail(env,`New event enquiry — ${pkg.name} — ${info.eventDate}`,
       mailTemplate(id,'New balloon styling enquiry',[
-        ['Package',pkg.name],['Pricing',pkg.price === null ? 'Custom quote will be prepared after consultation' : `Starting at CAD $${(pkg.price/100).toFixed(2)}${pkg.pairPrice ? ` each or CAD $${(pkg.pairPrice/100).toFixed(2)} per pair` : ''}. Final quote after consultation.`],['Service type',pkg.type],
+        ['Package',pkg.name],['Pricing',pkg.price === null ? 'Custom quote will be prepared after consultation' : `Starting at CAD $${(pkg.price/100).toFixed(2)}${pkg.priceUnit ? ` ${pkg.priceUnit}` : ''}. Final quote after consultation.`],['Service type',pkg.type],
         ['Name',info.name],['Email',info.email],['Phone',info.phone||'—'],['Event date',info.eventDate],['Guests',guests??'—'],
         ['Colour preferences',info.palette||'—'],['Venue/area',venue||'—'],['Space type',venueType||'—'],['Estimated décor budget',budget||'—'],['Notes',info.notes||'—']]),info.email);
     // The email API has already accepted this request. A status-update error must not
